@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telegram folder forwarder</title>
+<meta name="claude:search" content="A control app for forwarding Telegram messages from several accounts into folders. Add accounts, make rules for which chats go to which folder, see the routes on a map, then download a Python program that does the forwarding. Blue and white with a coral accent. Also called a Telegram auto-forwarder, message router or unified inbox.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1a24);--ink:light-dark(#0a2230,#eaf5fb);--sky:light-dark(#8fd3f7,#0f4663);--soft:light-dark(#e4f4fd,#12293a);--line:light-dark(#7d97a5,#5d7c8d);--hot:light-dark(#d93a16,#ff8465);--on:light-dark(#fff,#1f0a04)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}h2{font-size:26px;line-height:1.15;margin:0 0 6px}p{margin:0 0 14px;max-width:66ch}
+button,.btn{font:700 16px Onest,system-ui,sans-serif;min-height:44px;padding:8px 18px;border-radius:22px;border:2px solid var(--ink);background:transparent;color:inherit;cursor:pointer}
+button.main{background:var(--hot);border-color:var(--hot);color:var(--on)}button.quiet{border-color:transparent;text-decoration:underline;text-underline-offset:3px;padding-inline:8px}
+button:disabled{opacity:.5;cursor:default}
+input,select{font:16px Onest,system-ui,sans-serif;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}a{color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{background:var(--sky)}
+#map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(60px,20vw,260px);align-items:center;margin-top:28px;min-height:210px}
+#map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#map path{fill:none;stroke:var(--ink);stroke-width:3}
+.col{display:grid;gap:14px;position:relative}
+.acc{background:var(--ink);color:var(--bg);border-radius:26px;padding:12px 18px;font-weight:700;overflow-wrap:anywhere}
+.fold{background:var(--bg);border-radius:4px 14px 14px 14px;padding:12px 16px;margin-top:10px;position:relative;font-weight:700;overflow-wrap:anywhere}
+.fold::before{content:"";position:absolute;left:0;top:-10px;width:45%;height:11px;background:inherit;border-radius:8px 8px 0 0}
+.fold small{display:block;font-weight:400;font-size:14px}
+</style>
+<section class="band" id="top"><div class="in">
+<h1>Telegram folder forwarder</h1>
+<p>Collect messages from every Telegram account you own into the folders you choose. Set the routes here, then run the program it makes on your computer.</p>
+<div id="map" aria-label="Which accounts forward to which folders"><svg aria-hidden="true"></svg><div class="col" id="mA"></div><div class="col" id="mF"></div></div>
+<button id="addTop" style="margin-top:20px">Add another account</button>
+</div></section>
+
+<style>
+#accs{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));margin-bottom:14px}
+#accs div{display:flex;gap:4px}#accs button{flex:none}
+</style>
+<section class="band"><div class="in">
+<h2>Accounts</h2><p>Add as many as you like. Names are only labels for you. You sign in later, on your own computer, so this page never sees a phone number or code.</p>
+<div id="accs"></div><button id="addA">Add account</button>
+</div></section>
+
+<style>
+#rulesB{background:var(--soft)}
+.rule{background:var(--bg);border-radius:18px;padding:clamp(16px,3vw,26px);margin-bottom:16px;display:grid;gap:18px}
+.rule.off .body{opacity:.5}.body{display:grid;gap:18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+fieldset{border:0;margin:0;padding:0}legend,.f>span{font-weight:700;padding:0;margin-bottom:6px;display:block}
+.f small{display:block;font-size:14px;margin-top:4px}
+.pill{position:relative;display:inline-flex}.pill input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pill span{min-height:44px;display:flex;align-items:center;padding:6px 16px;border:1.5px solid var(--line);border-radius:22px;overflow-wrap:anywhere}
+.pill input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.pill input:focus-visible+span{outline:3px solid var(--hot);outline-offset:2px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+.head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.head h3{margin:0;font-size:20px;flex:1 1 200px;overflow-wrap:anywhere}
+</style>
+<section class="band" id="rulesB"><div class="in">
+<h2>Rules</h2><p>Each rule sends messages to one folder. Two rules can share a folder, and a message reaches that folder only once.</p>
+<div id="rules"></div><button id="addR">Add rule</button>
+</div></section>
+
+<style>
+#get ol{padding-left:22px;max-width:70ch}#get li{margin-bottom:12px;padding-left:4px}
+#err{color:var(--hot);font-weight:700;margin:0 0 12px;padding-left:20px}#err:empty{display:none}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px 32px;margin-top:26px}.facts h3{margin:0 0 4px;font-size:18px}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:24px;padding:6px 10px 6px 20px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px);z-index:9}#toast[hidden]{display:none}
+</style>
+<section class="band" id="get"><div class="in">
+<h2>Get the forwarder</h2><p>The program carries the rules above. After changing a rule, download it again and run the new file. Your sign-ins are kept.</p>
+<ul id="err" role="alert"></ul>
+<div class="row"><button class="main" id="dl">Download forwarder</button><button id="cp">Copy the code</button><span id="st" role="status"></span></div>
+<ol style="margin-top:24px">
+<li><b>Install Python</b> from <a href="https://www.python.org/downloads/">python.org/downloads</a> if you don't have it. On Windows, tick “Add python.exe to PATH”.</li>
+<li><b>Get your app key.</b> Sign in at <a href="https://my.telegram.org">my.telegram.org</a>, choose “API development tools” and create an app. One key covers all your accounts.</li>
+<li><b>Double-click telegram_forwarder.py.</b> It asks for the key once, then for each account's phone number and login code.</li>
+<li><b>Leave the window open.</b> It makes any missing folders and starts forwarding. To start it with Windows, press Win+R, type <code>shell:startup</code> and put a shortcut to the file there.</li>
+</ol>
+<div class="facts">
+<div><h3>How a folder receives messages</h3><p>Telegram folders only group chats. So the forwarder makes a private group called “(folder) inbox”, puts it in the folder and forwards into it. Your other sending accounts join that group.</p></div>
+<div><h3>What it can't forward</h3><p>Secret chats, chats that block forwarding, and messages from before the first run. Telegram's own login-code messages are always left out for your safety.</p></div>
+<div><h3>Keep your accounts safe</h3><p>Use only accounts that are yours. Forwarding very busy chats can make Telegram slow or limit an account, so begin with a few. To disconnect one, open Telegram, Settings, Devices.</p></div>
+</div>
+</div></section>
+<div id="toast" hidden><span></span><button class="quiet" id="undo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>'a'+Math.random().toString(36).slice(2,9);
+const KINDS=[['private','Private chats'],['groups','Groups'],['channels','Channels'],['bots','Bots']];
+const newRule=(from,hub,folder)=>({id:uid(),on:true,from,kinds:KINDS.map(k=>k[0]),hub,folder,only:[],skip:[],words:[],mine:false,silent:false});
+let S={accounts:[{id:'a1',name:'Main'},{id:'a2',name:'Second'}],rules:[newRule(['a1','a2'],'a1','All inbox')]};
+let ref=null,canSave=false,dirty=false,busy=false,timer=0,back=null,open=new Set();
+const name=i=>S.accounts.find(a=>a.id===i)?.name.trim()||'Unnamed';
+const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
+const say=t=>$('st').textContent=t;
+
+function map(){
+  const fs=new Map();
+  for(const r of S.rules)if(r.on&&r.folder.trim()){const k=r.hub+'|'+r.folder.trim().toLowerCase();if(!fs.has(k))fs.set(k,{r,from:new Set});r.from.forEach(a=>fs.get(k).from.add(a))}
+  $('mA').innerHTML=S.accounts.map(a=>`<div class="acc" data-a="${esc(a.id)}">${esc(name(a.id))}</div>`).join('');
+  $('mF').innerHTML=[...fs.values()].map(f=>`<div class="fold">${esc(f.r.folder)}<small>in ${esc(name(f.r.hub))}</small></div>`).join('')||'<div class="fold">No folder yet<small>Turn on a rule below</small></div>';
+  const b=$('map').getBoundingClientRect(),els=[...$('mF').children];let d='';
+  [...fs.values()].forEach((f,i)=>{const t=els[i].getBoundingClientRect(),x2=t.left-b.left,y2=t.top-b.top+t.height/2;
+    for(const a of f.from){const e=[...$('mA').children].find(n=>n.dataset.a===a);if(!e)continue;const s=e.getBoundingClientRect(),x=s.right-b.left,y=s.top-b.top+s.height/2,m=(x+x2)/2;d+=`<path d="M${x} ${y}C${m} ${y} ${m} ${y2} ${x2-9} ${y2}m-9 -8l9 8l-9 8"/>`}});
+  document.querySelector('#map svg').innerHTML=d;
+}
+const pill=(id,r,k,v,on,t)=>`<label class="pill"><input type="checkbox" id="${id}" data-r="${esc(r)}" data-k="${k}" value="${esc(v)}" ${on?'checked':''}><span>${esc(t)}</span></label>`;
+const title=r=>`${r.from.length&&r.from.length===S.accounts.length?'Every account':r.from.map(name).join(', ')||'No account'} to ${r.folder.trim()||'no folder'}`;
+function draw(){
+  $('accs').innerHTML=S.accounts.map(a=>`<div><input id="n-${esc(a.id)}" data-a="${esc(a.id)}" value="${esc(a.name)}" maxlength="40" aria-label="Account name"><button class="quiet" data-da="${esc(a.id)}" aria-label="Remove ${esc(name(a.id))}" ${S.accounts.length<2?'disabled':''}>Remove</button></div>`).join('');
+  $('rules').innerHTML=S.rules.map(r=>{const i=esc(r.id),txt=(k,l,h)=>`<label class="f"><span>${l}</span><input id="${k}-${i}" data-r="${i}" data-k="${k}" value="${esc(r[k].join(', '))}"><small>${h}</small></label>`;
+  return `<article class="rule ${r.on?'':'off'}" data-c="${i}"><div class="head"><h3>${esc(title(r))}</h3><div class="row">${pill('on-'+i,r.id,'on','',r.on,r.on?'On':'Off')}<button class="quiet" data-dr="${i}">Remove</button></div></div>
+  <div class="body"><fieldset><legend>Forward from</legend><div class="row">${S.accounts.map(a=>pill(`f-${i}-${esc(a.id)}`,r.id,'from',a.id,r.from.includes(a.id),name(a.id))).join('')}</div></fieldset>
+  <fieldset><legend>Messages in</legend><div class="row">${KINDS.map(k=>pill(`k-${i}-${k[0]}`,r.id,'kinds',k[0],r.kinds.includes(k[0]),k[1])).join('')}</div></fieldset>
+  <div class="two"><label class="f"><span>To folder</span><input id="folder-${i}" data-r="${i}" data-k="folder" maxlength="12" value="${esc(r.folder)}"><small>Up to 12 characters. An existing folder with this name is used.</small></label>
+  <label class="f"><span>In account</span><select id="hub-${i}" data-r="${i}" data-k="hub">${S.accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===r.hub?'selected':''}>${esc(name(a.id))}</option>`).join('')}</select><small>The account where you will read them.</small></label></div>
+  <details data-d="${i}" ${open.has(r.id)?'open':''}><summary>Filters and options</summary><div class="two" style="margin:8px 0 16px">
+  ${txt('only','Only these chats','Names or @usernames, separated by commas. Empty means all.')}${txt('skip','Skip these chats','Names or @usernames, separated by commas.')}${txt('words','Only with these words','Any one of them is enough. Empty means everything.')}</div>
+  <div class="row">${pill('mine-'+i,r.id,'mine','',r.mine,'Include messages I send')}${pill('silent-'+i,r.id,'silent','',r.silent,'Forward without a sound')}</div></details></div></article>`}).join('')||'<p>No rules yet. Add one to start forwarding.</p>';
+  map();
+}
+function redraw(){const f=document.activeElement?.id;draw();if(f)$(f)?.focus()}
+async function flush(){
+  if(!ref||!canSave||busy||!dirty)return;busy=true;dirty=false;say('Saving…');
+  try{await ref.set(JSON.parse(JSON.stringify(S)));say('Saved')}catch(e){dirty=true;say('Not saved. Download the file to keep these rules.')}
+  busy=false;if(dirty&&$('st').textContent==='Saved')flush();
+}
+function changed(){dirty=true;$('err').innerHTML='';clearTimeout(timer);timer=setTimeout(flush,700)}
+function toast(t){$('toast').firstElementChild.textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,8000)}
+function edit(e){
+  const t=e.target,d=t.dataset;
+  if(d.a){S.accounts.find(a=>a.id===d.a).name=t.value;map();changed();return}
+  if(!d.k)return;const r=S.rules.find(x=>x.id===d.r),k=d.k;
+  if(k==='from'||k==='kinds')r[k]=t.checked?[...r[k],t.value]:r[k].filter(v=>v!==t.value);
+  else if(t.type==='checkbox')r[k]=t.checked;
+  else r[k]=['only','skip','words'].includes(k)?list(t.value):t.value;
+  const c=t.closest('.rule');c.querySelector('h3').textContent=title(r);
+  if(k==='on'){c.classList.toggle('off',!r.on);t.nextElementSibling.textContent=r.on?'On':'Off'}
+  map();changed();
+}
+document.addEventListener('input',edit);
+document.addEventListener('change',e=>{if(e.target.dataset.a)setTimeout(redraw)});
+document.addEventListener('toggle',e=>{const i=e.target.dataset?.d;if(i)e.target.open?open.add(i):open.delete(i)},true);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const keep=JSON.stringify(S);
+  if(b.dataset.da){const i=b.dataset.da;S.accounts=S.accounts.filter(a=>a.id!==i);for(const r of S.rules){r.from=r.from.filter(a=>a!==i);if(r.hub===i)r.hub=S.accounts[0].id}back=keep;draw();changed();toast('Account removed')}
+  if(b.dataset.dr){S.rules=S.rules.filter(r=>r.id!==b.dataset.dr);back=keep;draw();changed();toast('Rule removed')}
+  if(b.id==='undo'&&back){S=JSON.parse(back);back=null;$('toast').hidden=true;draw();changed()}
+  if(b.id==='addA'||b.id==='addTop'){const a={id:uid(),name:'Account '+(S.accounts.length+1)};for(const r of S.rules)if(r.from.length===S.accounts.length)r.from.push(a.id);S.accounts.push(a);draw();changed();$('n-'+a.id).select()}
+  if(b.id==='addR'){const r=newRule(S.accounts.map(a=>a.id),S.accounts[0].id,'');S.rules.push(r);draw();changed();$('folder-'+r.id).focus()}
+});
+
+function problems(){
+  const p=[],on=S.rules.filter(r=>r.on);
+  if(!on.length)p.push('Turn on or add at least one rule.');
+  on.forEach(r=>{const n=`Rule “${title(r)}”`;if(!r.folder.trim())p.push(n+': type a folder name.');if(!r.from.length)p.push(n+': choose an account to forward from.');if(!r.kinds.length)p.push(n+': choose at least one kind of chat.')});
+  return p;
+}
+let engine='';const loading=fetch('telegram_forwarder.py').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>engine=t).catch(()=>{});
+async function build(){
+  const p=problems();$('err').innerHTML=p.map(x=>`<li>${esc(x)}</li>`).join('');if(p.length)return null;
+  if(!engine)await loading;if(!engine){say('Could not load the program. Reload the page and try again.');return null}
+  const c={accounts:S.accounts.map(a=>({id:a.id,name:name(a.id)})),rules:S.rules.map(r=>({...r,folder:r.folder.trim()}))};
+  return engine.replace('json.loads("{}")',()=>'json.loads('+JSON.stringify(JSON.stringify(c))+')');
+}
+window.buildForwarder=build;
+let dls=null;
+$('dl').onclick=async()=>{const t=await build();if(!t)return;if(!dls){say('Downloads are not available here. Use Copy the code and save it as telegram_forwarder.py.');return}
+  try{await dls.save({filename:'telegram_forwarder.py',data:new Blob([t],{type:'text/x-python'})});say('Downloaded')}catch(e){say('Download didn’t finish. You can use Copy the code and save it as telegram_forwarder.py.')}};
+$('cp').onclick=async()=>{const t=await build();if(!t)return;try{await navigator.clipboard.writeText(t);say('Copied. Save it as telegram_forwarder.py')}catch(e){say('Your browser blocked copying.')}};
+
+const start=d=>{if(d?.rules)S=d;draw();new ResizeObserver(map).observe($('map'));document.fonts?.ready.then(map)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+(async()=>{
+  if(!window.claude?.use){  // hosted outside Claude: plain download, rules kept in this browser
+    dls={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}};
+    try{const v=JSON.parse(localStorage.getItem('forwarder-setup'));if(v?.rules&&v.accounts){S=v;redraw()}}catch(e){}
+    ref={set:async v=>localStorage.setItem('forwarder-setup',JSON.stringify(v))};canSave=true;return}
+  claude.use('downloads').then(d=>dls=d).catch(()=>{});
+  try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
+    ref=db.doc('data/users/'+id+'/setup');
+    ref.onSnapshot(s=>{
+      const v=s.exists?s.data():null,first=!canSave;
+      if(v?.rules&&v.accounts&&!busy&&(first||!dirty)&&JSON.stringify(v)!==JSON.stringify(S)){
+        if(first&&dirty){back=JSON.stringify(S);dirty=false;toast('Your saved rules were loaded')}
+        S=JSON.parse(JSON.stringify(v));redraw()}
+      if(!s.metadata?.fromCache){canSave=true;if(dirty)flush()}
+    },()=>say('Saving is unavailable. Download the file to keep these rules.'));
+  }catch(e){}
+})();
+}
+</script></body></html>
