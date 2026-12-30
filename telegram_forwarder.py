@@ -10,10 +10,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 CONFIG = json.loads("{}")  # filled in by the control page
-if not CONFIG:  # running from the repository: read config.json beside this file
-    _path = Path(__file__).with_name("config.json")
-    CONFIG = json.loads(_path.read_text(encoding="utf-8")) if _path.exists() else {}
-
 HOME = Path.home() / ".telegram-forwarder"
 TELEGRAM_SERVICE = 777000  # Telegram's own login codes: never forwarded
 PAUSE = 1.5  # seconds between batches, to stay polite to Telegram
@@ -242,6 +238,37 @@ def listen(db, client, account, people, rules, inboxes, ready):
 
 # ---------- start ----------
 
+def ask_setup():
+    """Two plain questions in place of a settings file."""
+    print("\nQuick setup\n")
+    while True:
+        count = input("How many Telegram accounts do you want to forward from? ").strip()
+        if count.isdigit() and 1 <= int(count) <= 50:
+            break
+        print("Type a number, like 3.")
+    while True:
+        folder = input("Name of the folder to collect messages in (Enter for 'All inbox'): ").strip() or "All inbox"
+        if len(folder) <= 12:
+            break
+        print("Telegram allows 12 characters at most. Try a shorter name.")
+    ids = [f"a{n}" for n in range(1, int(count) + 1)]
+    print("\nThe folder will be in Account 1, so sign in first to the account you read on.")
+    return {
+        "accounts": [{"id": a, "name": f"Account {a[1:]}"} for a in ids],
+        "rules": [{"on": True, "from": ids, "kinds": ["private", "groups", "channels", "bots"], "hub": "a1",
+                   "folder": folder, "only": [], "skip": [], "words": [], "mine": False, "silent": False}]}
+
+
+def load_config(change=False):
+    path = HOME / "config.json"
+    if path.exists() and not change:
+        return json.loads(path.read_text(encoding="utf-8"))
+    HOME.mkdir(mode=0o700, exist_ok=True)
+    config = ask_setup()
+    path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+    return config
+
+
 def api_keys():
     path = HOME / "api.json"
     if path.exists():
@@ -264,7 +291,7 @@ async def main():
     names = {a["id"]: a["name"] for a in CONFIG.get("accounts", [])}
     needed = [a for a in names if any(a in r["from"] or a == r["hub"] for r in rules)]
     if not needed:
-        log("No active rules found. Add them to config.json, or download this file again from the control page.")
+        log("No active rules found. Run the setup again, or download this file again from the control page.")
         return
     HOME.mkdir(mode=0o700, exist_ok=True)
     keys, db = api_keys(), open_db(HOME / "forwarder.db")
@@ -302,6 +329,7 @@ async def main():
 
 if __name__ == "__main__":
     try:
+        CONFIG = CONFIG or load_config("--setup" in sys.argv)
         asyncio.run(main())
     except KeyboardInterrupt:
         print("\nStopped.")
